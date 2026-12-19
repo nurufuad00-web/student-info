@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grade Report</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 48px 20px;
+    }
+
+    main {
+      width: min(100%, 760px);
+      margin: 0 auto;
+      padding: 32px;
+      border: 1px solid #e1e7f0;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 12px 36px rgb(23 32 51 / 8%);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 4vw, 2.2rem);
+    }
+
+    .intro {
+      margin: 0 0 28px;
+      color: #5b667a;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 140px auto;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      border: 1px solid #cbd4e1;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    input:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #94b9ff;
+      outline-offset: 2px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 9px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #245bd6;
+      color: #fff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1949b6;
+    }
+
+    .remove-button {
+      min-height: 36px;
+      padding: 6px 11px;
+      background: #fff;
+      border: 1px solid #d5dce7;
+      color: #9c2c36;
+    }
+
+    .remove-button:hover {
+      background: #fff1f1;
+      border-color: #e8b9bd;
+    }
+
+    .course-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .course-list li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .course-name {
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
+
+    .course-grade {
+      min-width: 70px;
+      color: #46536a;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: 12px;
+      background: #f3f6fb;
+    }
+
+    .average {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    #result {
+      margin: 0;
+      font-weight: 700;
+    }
+
+    #result.pass {
+      color: #167443;
+    }
+
+    #result.fail {
+      color: #b42332;
+    }
+
+    #empty-message,
+    #form-error {
+      color: #5b667a;
+      font-size: 0.92rem;
+    }
+
+    #form-error {
+      min-height: 1.4em;
+      margin: -14px 0 12px;
+      color: #b42332;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      main {
+        padding: 22px 18px;
+      }
+
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      .course-list li {
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Grade Report</h1>
+    <p class="intro">Add your courses and grades to calculate your average. A score of 50% or higher is a pass.</p>
+
+    <form id="course-form">
+      <label for="course-name">
+        Course name
+        <input id="course-name" name="courseName" type="text" maxlength="80" placeholder="e.g. Mathematics" required>
+      </label>
+      <label for="course-grade">
+        Grade (0–100)
+        <input id="course-grade" name="courseGrade" type="number" min="0" max="100" step="any" placeholder="e.g. 85" required>
+      </label>
+      <button type="submit">Add course</button>
+    </form>
+    <p id="form-error" aria-live="polite"></p>
+
+    <p id="empty-message">No courses added yet.</p>
+    <ul class="course-list" id="course-list" aria-label="Courses"></ul>
+
+    <section class="summary" aria-label="Grade summary">
+      <div class="average">Average: <span id="average">—</span></div>
+      <p id="result" aria-live="polite">Add a course to see your result.</p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector("#course-form");
+    const courseNameInput = document.querySelector("#course-name");
+    const courseGradeInput = document.querySelector("#course-grade");
+    const courseList = document.querySelector("#course-list");
+    const emptyMessage = document.querySelector("#empty-message");
+    const averageOutput = document.querySelector("#average");
+    const resultOutput = document.querySelector("#result");
+    const formError = document.querySelector("#form-error");
+    const courses = [];
+
+    function renderCourses() {
+      courseList.replaceChildren();
+
+      courses.forEach((course, index) => {
+        const row = document.createElement("li");
+        const name = document.createElement("span");
+        const grade = document.createElement("span");
+        const removeButton = document.createElement("button");
+
+        name.className = "course-name";
+        name.textContent = course.name;
+        grade.className = "course-grade";
+        grade.textContent = `${course.grade}%`;
+        removeButton.className = "remove-button";
+        removeButton.type = "button";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", `Remove ${course.name}`);
+        removeButton.addEventListener("click", () => {
+          courses.splice(index, 1);
+          renderCourses();
+        });
+
+        row.append(name, grade, removeButton);
+        courseList.append(row);
+      });
+
+      emptyMessage.hidden = courses.length > 0;
+
+      if (courses.length === 0) {
+        averageOutput.textContent = "—";
+        resultOutput.textContent = "Add a course to see your result.";
+        resultOutput.className = "";
+        return;
+      }
+
+      const average = courses.reduce((total, course) => total + course.grade, 0) / courses.length;
+      averageOutput.textContent = `${average.toFixed(2)}%`;
+      const passed = average >= 50;
+      resultOutput.textContent = passed ? "Congratulations! You passed." : "you faild";
+      resultOutput.className = passed ? "pass" : "fail";
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      formError.textContent = "";
+
+      const name = courseNameInput.value.trim();
+      const grade = Number(courseGradeInput.value);
+      if (!name || courseGradeInput.value === "" || !Number.isFinite(grade) || grade < 0 || grade > 100) {
+        formError.textContent = "Enter a course name and a grade from 0 to 100.";
+        return;
+      }
+
+      courses.push({ name, grade });
+      form.reset();
+      courseNameInput.focus();
+      renderCourses();
+    });
+  </script>
+</body>
+</html>
